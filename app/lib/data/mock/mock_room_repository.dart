@@ -82,7 +82,7 @@ class MockRoomRepository implements RoomRepository {
       name: name.trim(),
       ownerId: userId,
       createdAt: now,
-      iconUrl: iconBytes == null ? null : LocalImages.put(iconBytes),
+      iconUrl: iconBytes == null ? null : LocalImages.encode(iconBytes),
     );
     _store.rooms[room.id] = room;
     _store.memberships.add(
@@ -117,7 +117,7 @@ class MockRoomRepository implements RoomRepository {
     }
     _store.rooms[roomId] = room.copyWith(
       name: name?.trim(),
-      iconUrl: iconBytes == null ? null : LocalImages.put(iconBytes),
+      iconUrl: iconBytes == null ? null : LocalImages.encode(iconBytes),
     );
     _store.notify();
   }

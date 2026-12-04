@@ -29,6 +29,7 @@ void main() {
       clock: now,
     );
     MockSeed.populate(store);
+    store.currentUserId = MockSeed.meId;
 
     await tester.pumpWidget(
       ProviderScope(

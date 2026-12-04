@@ -3,26 +3,38 @@ import 'package:flutter/painting.dart';
 
 /// 画像 URL から表示用の [ImageProvider] を作る。
 ///
-/// 仮データモードではサーバーに画像を置けないので、選んだ画像をメモリに置き、
-/// `memory://` で始まる URL として扱う。
+/// デモ版ではサーバーに画像を置けないので、選んだ画像を data URL（画像そのものを
+/// 文字列にしたもの）にして保存する。
 abstract final class LocalImages {
-  static const _scheme = 'memory://';
-  static final _images = <String, Uint8List>{};
-  static var _sequence = 0;
+  static final _decoded = <String, MemoryImage>{};
 
-  /// 画像をメモリに置き、その URL を返す。
-  static String put(Uint8List bytes) {
-    final url = '$_scheme${++_sequence}';
-    _images[url] = bytes;
-    return url;
-  }
+  /// 画像を data URL にする。
+  static String encode(Uint8List bytes) =>
+      Uri.dataFromBytes(bytes, mimeType: _mimeTypeOf(bytes)).toString();
 
   static ImageProvider? providerFor(String? url) {
     if (url == null || url.isEmpty) return null;
-    if (url.startsWith(_scheme)) {
-      final bytes = _images[url];
-      return bytes == null ? null : MemoryImage(bytes);
+    if (url.startsWith('data:')) {
+      // 同じ画像を何度も変換しないよう、変換結果を使い回す
+      return _decoded.putIfAbsent(
+        url,
+        () => MemoryImage(UriData.parse(url).contentAsBytes()),
+      );
     }
     return NetworkImage(url);
+  }
+
+  static String _mimeTypeOf(Uint8List bytes) {
+    bool startsWith(List<int> signature) {
+      if (bytes.length < signature.length) return false;
+      for (var i = 0; i < signature.length; i++) {
+        if (bytes[i] != signature[i]) return false;
+      }
+      return true;
+    }
+    if (startsWith([0x89, 0x50, 0x4E, 0x47])) return 'image/png';
+    if (startsWith([0x47, 0x49, 0x46])) return 'image/gif';
+    if (startsWith([0x52, 0x49, 0x46, 0x46])) return 'image/webp';
+    return 'image/jpeg';
   }
 }

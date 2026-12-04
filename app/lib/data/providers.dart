@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
+import '../core/storage/key_value_store.dart';
+import 'mock/demo_controller.dart';
 import 'mock/mock_account_repositories.dart';
 import 'mock/mock_challenge_repository.dart';
 import 'mock/mock_chat_repository.dart';
@@ -24,17 +26,22 @@ import 'repositories/room_repository.dart';
 // 画面はリポジトリのインターフェースだけを使う。
 // Supabase 版を実装したら、ここで返す実装を差し替える。
 
-/// 仮データで動いているか（サーバーに接続していないことを画面に表示するため）。
+/// デモ版（サーバーなし）で動いているか。画面にその旨を表示するため。
 const usesMockData = true;
 
+/// デモ版のデータ。ブラウザに保存し、同じブラウザのほかのタブと共有する。
 final mockStoreProvider = Provider<MockStore>((ref) {
   final store = MockStore(
     challengeDuration: Duration(seconds: AppConfig.mockChallengeSeconds),
-  );
-  MockSeed.populate(store);
+    storage: ref.watch(keyValueStoreProvider),
+  )..open(seed: MockSeed.populate);
   ref.onDispose(store.dispose);
   return store;
 });
+
+final demoControllerProvider = Provider<DemoController>(
+  (ref) => DemoController(ref.watch(mockStoreProvider)),
+);
 
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => MockAuthRepository(ref.watch(mockStoreProvider)),

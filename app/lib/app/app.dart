@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import 'app_frame.dart';
+import 'notification_host.dart';
 import 'router.dart';
 
 class IkkuApp extends ConsumerWidget {
@@ -19,8 +20,9 @@ class IkkuApp extends ConsumerWidget {
       locale: const Locale('ja', 'JP'),
       supportedLocales: const [Locale('ja', 'JP')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) =>
-          AppFrame(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => AppFrame(
+        child: NotificationHost(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

@@ -72,17 +72,42 @@ class SettingsMenu extends ConsumerWidget {
             ],
           ),
         ),
-        if (usesMockData)
+        if (usesMockData) ...[
+          const SizedBox(height: AppSpace.lg),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: _MenuRow(
+              icon: Icons.restart_alt_rounded,
+              label: 'デモデータを初期状態に戻す',
+              showChevron: false,
+              onTap: () => _resetDemo(context, ref),
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.only(top: AppSpace.lg),
+            padding: const EdgeInsets.only(top: AppSpace.md),
             child: Text(
-              'いまは仮データで動いています（サーバー未接続）',
+              'デモ版：データはこのブラウザの中だけに保存されます（サーバー未接続）',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelSmall,
             ),
           ),
+        ],
       ],
     );
+  }
+
+  Future<void> _resetDemo(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'デモデータを初期状態に戻しますか？',
+      message: '作ったルーム・投稿した句・メッセージがすべて消えて、最初のサンプルに戻ります。'
+          '同じブラウザで開いているほかのウィンドウにも反映されます。',
+      confirmLabel: '初期状態に戻す',
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    ref.read(demoControllerProvider).reset();
+    showMessage(context, 'デモデータを初期状態に戻しました');
   }
 }
 

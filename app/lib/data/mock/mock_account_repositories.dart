@@ -7,9 +7,9 @@ import '../models/app_user.dart';
 import '../models/notification_settings.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/profile_repository.dart';
-import 'mock_seed.dart';
 import 'mock_store.dart';
 
+/// デモ版のアカウント。パスワードは保存せず、8文字以上なら通す。
 class MockAuthRepository implements AuthRepository {
   MockAuthRepository(this._store);
 
@@ -25,9 +25,11 @@ class MockAuthRepository implements AuthRepository {
   Future<void> signIn({required String email, required String password}) async {
     await _store.simulateLatency();
     _validate(email, password);
-    // 仮データモードでは、どのメールアドレスでもサンプルのユーザーとしてログインする
-    _store.currentUserId = MockSeed.meId;
-    _store.currentEmail = email.trim();
+    final userId = _userIdOf(email);
+    if (userId == null) {
+      throw const AppException('このメールアドレスは登録されていません');
+    }
+    _store.currentUserId = userId;
     _store.notify();
   }
 
@@ -35,10 +37,13 @@ class MockAuthRepository implements AuthRepository {
   Future<void> signUp({required String email, required String password}) async {
     await _store.simulateLatency();
     _validate(email, password);
+    if (_userIdOf(email) != null) {
+      throw const AppException('このメールアドレスはすでに登録されています');
+    }
     final userId = _store.newId('user');
     _store.users[userId] = AppUser(id: userId, displayName: '');
+    _store.emails[userId] = email.trim();
     _store.currentUserId = userId;
-    _store.currentEmail = email.trim();
     _store.notify();
   }
 
@@ -46,7 +51,6 @@ class MockAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     await _store.simulateLatency();
     _store.currentUserId = null;
-    _store.currentEmail = null;
     _store.notify();
   }
 
@@ -56,6 +60,14 @@ class MockAuthRepository implements AuthRepository {
     _store.requireUserId();
     final error = Validators.password(newPassword);
     if (error != null) throw AppException(error);
+  }
+
+  String? _userIdOf(String email) {
+    final normalized = email.trim().toLowerCase();
+    return _store.emails.entries
+        .where((entry) => entry.value.toLowerCase() == normalized)
+        .map((entry) => entry.key)
+        .firstOrNull;
   }
 
   void _validate(String email, String password) {
@@ -80,20 +92,20 @@ class MockProfileRepository implements ProfileRepository {
     if (error != null) throw AppException(error);
     _store.users[userId] = _store.users[userId]!.copyWith(
       displayName: displayName.trim(),
-      avatarUrl: avatarBytes == null ? null : LocalImages.put(avatarBytes),
+      avatarUrl: avatarBytes == null ? null : LocalImages.encode(avatarBytes),
     );
     _store.notify();
   }
 
   @override
   Stream<NotificationSettings> watchNotificationSettings() =>
-      _store.watch(() => _store.notificationSettings);
+      _store.watch(() => _store.notificationSettingsOf(_store.currentUserId));
 
   @override
   Future<void> updateNotificationSettings(NotificationSettings settings) async {
     await _store.simulateLatency();
-    _store.requireUserId();
-    _store.notificationSettings = settings;
+    final userId = _store.requireUserId();
+    _store.notificationSettingsByUser[userId] = settings;
     _store.notify();
   }
 }

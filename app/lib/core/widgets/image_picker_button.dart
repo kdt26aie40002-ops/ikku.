@@ -30,11 +30,12 @@ class ImagePickerButton extends StatelessWidget {
 
   Future<void> _pick(BuildContext context) async {
     try {
+      // アイコンは小さく表示するだけなので、保存容量を節約するため小さくする
       final file = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 85,
+        maxWidth: 256,
+        maxHeight: 256,
+        imageQuality: 80,
       );
       if (file == null) return;
       onPicked(await file.readAsBytes());

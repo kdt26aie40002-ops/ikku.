@@ -11,6 +11,7 @@ import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/state_views.dart';
 import '../../data/providers.dart';
 import 'widgets/auth_scaffold.dart';
+import 'widgets/demo_user_picker.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -95,13 +96,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 ),
               ),
               if (usesMockData) ...[
-                const SizedBox(height: AppSpace.xl),
-                Text(
-                  'いまは仮データで動いています。メールアドレスと8文字以上のパスワードを入れると、'
-                  'サンプルのユーザー「ゆう」としてログインできます。',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
+                const SizedBox(height: AppSpace.xxl),
+                const DemoUserPicker(),
               ],
             ],
           ),

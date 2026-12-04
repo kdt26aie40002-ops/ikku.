@@ -14,6 +14,7 @@ import '../../core/widgets/state_views.dart';
 import '../../core/widgets/ticking.dart';
 import '../../data/models/room.dart';
 import '../../data/providers.dart';
+import '../notifications/widgets/notification_prompt_card.dart';
 import '../room/current_room.dart';
 import '../room/widgets/invite_panel.dart';
 import 'widgets/active_challenge_banner.dart';
@@ -88,6 +89,7 @@ class HomeScreen extends ConsumerWidget {
                     variant: AppButtonVariant.secondary,
                     onPressed: () => _joinRoom(context, ref),
                   ),
+                  const NotificationPromptCard(),
                 ],
               ),
             ),

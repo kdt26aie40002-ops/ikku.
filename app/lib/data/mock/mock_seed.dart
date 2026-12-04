@@ -5,7 +5,8 @@ import '../models/reaction.dart';
 import '../models/room.dart';
 import 'mock_store.dart';
 
-/// 仮データの初期状態。画面遷移や操作感を確かめられるよう、状態の違うルームを用意する。
+/// デモデータの初期状態。画面遷移や操作感を確かめられるよう、状態の違うルームを用意する。
+/// （「ゆう」から見た状態）
 ///
 /// - ゼミの民: 25分前に発動済み → 発動制限中（あと35分）
 /// - 高校の同期: いま「強制ここで一句！」の最中
@@ -13,7 +14,6 @@ import 'mock_store.dart';
 /// - サークルの残党: 自分は未参加。招待コード DEMO-5757 で参加できる
 abstract final class MockSeed {
   static const meId = 'user-me';
-  static const demoEmail = 'you@example.com';
   static const demoInviteCode = 'DEMO5757';
 
   static const _haruka = 'user-haruka';
@@ -22,22 +22,26 @@ abstract final class MockSeed {
   static const _kento = 'user-kento';
   static const _rin = 'user-rin';
 
+  /// ログイン画面に並べるデモユーザー。
+  static const demoUserIds = [meId, _haruka, _sota, _mio, _kento, _rin];
+
   static void populate(MockStore store) {
     final now = store.now();
     DateTime ago(Duration duration) => now.subtract(duration);
     // 毎回同じ見た目になるよう、リアクションの付け方は固定の乱数で決める
     final seeded = Random(575);
 
-    void addUser(String id, String name) =>
-        store.users[id] = AppUser(id: id, displayName: name);
-    addUser(meId, 'ゆう');
-    addUser(_haruka, 'はるか');
-    addUser(_sota, 'そうた');
-    addUser(_mio, 'みお');
-    addUser(_kento, 'けんと');
-    addUser(_rin, 'りん');
-    store.currentUserId = meId;
-    store.currentEmail = demoEmail;
+    void addUser(String id, String name, String email) {
+      store.users[id] = AppUser(id: id, displayName: name);
+      store.emails[id] = email;
+    }
+
+    addUser(meId, 'ゆう', 'you@example.com');
+    addUser(_haruka, 'はるか', 'haruka@example.com');
+    addUser(_sota, 'そうた', 'sota@example.com');
+    addUser(_mio, 'みお', 'mio@example.com');
+    addUser(_kento, 'けんと', 'kento@example.com');
+    addUser(_rin, 'りん', 'rin@example.com');
 
     void addRoom(
       String id,
