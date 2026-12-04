@@ -8,8 +8,9 @@
 | Chrome | ✅ あり | Web 版の実行・確認に使う |
 | Android Studio 2026.2 | ✅ 導入済み | Android SDK は**未セットアップ**（下記） |
 | JDK | ✅ Android Studio 同梱の JDK 25 を使う設定済み | 本体の Java 26 は Flutter が未対応のため |
-| Node.js | ❌ なし | Phase 3〜4 で Supabase CLI / Firebase CLI に使う |
-| Docker Desktop | ⚠️ 導入済み・停止中 | Supabase をローカルで動かすときだけ必要 |
+| Supabase CLI 3.5 | ✅ 導入済み | `C:\Users\koyo\develop\bin\supabase.exe`（PATH には未登録）。ローカルで Supabase を動かすときに使う |
+| Node.js | ❌ なし | Phase 4 で Firebase CLI に使う |
+| Docker Desktop | ✅ 導入済み | Supabase をローカルで動かすときだけ必要 |
 | Xcode（iOS） | ❌ 不可 | iOS 版のビルドには Mac が必要 |
 
 ### Android で動かしたいとき（任意）
@@ -26,13 +27,21 @@
 
 ---
 
-## 2. Supabase（Phase 3 で必要）
+## 2. Supabase（Phase 3）
 
-### 用意してほしいもの
+### プロジェクトの準備（ダッシュボードで行う）
 
-1. https://supabase.com でアカウントとプロジェクトを作る（無料プランで可。リージョンは Tokyo 推奨）
-2. ダッシュボードの **Project Settings → API Keys** から次の2つを控える
-   - Project URL（`https://xxxx.supabase.co`）
+1. https://supabase.com でプロジェクトを作る（無料プランで可。リージョンは Tokyo 推奨）
+2. **Authentication → Sign In / Providers**
+   - **Email** を有効にする（Enable Email provider）
+   - **Confirm email** をオフにする
+     （無料の標準のメール送信は、プロジェクトのメンバー以外のアドレスには届かないため。
+     本格的に公開するときは、独自の SMTP を設定してからオンに戻すと、他人のメールアドレスで登録されるのを防げる）
+3. **SQL Editor** で `supabase/migrations/` の SQL を、ファイル名の古い順にすべて実行する
+   - テーブル・権限（RLS）・関数・リアルタイム更新・画像の置き場所（Storage の `images`）が作られる
+   - Supabase CLI を使う場合は `supabase link --project-ref <ref>` → `supabase db push` でもよい
+4. **Project Settings → API Keys** から次の2つを控える
+   - Project URL（`https://<ref>.supabase.co`）
    - **Publishable key**（`sb_publishable_...`）
    - ⚠️ Secret key / service_role key はアプリに入れない
 
@@ -40,21 +49,28 @@
 
 ```sh
 cd app
-cp env/dev.example.json env/dev.json   # dev.json は Git 管理外
+cp env/dev.example.json env/dev.json    # 開発用（flutter run で使う）
+cp env/dev.example.json env/prod.json   # 公開用（scripts/deploy_github_pages.sh が使う）
 ```
 
-`env/dev.json` に URL と Publishable key を書き、次のように起動する。
+どちらも Git 管理外。`SUPABASE_URL` と `SUPABASE_PUBLISHABLE_KEY` を書き、次のように起動する。
 
 ```sh
 flutter run -d chrome --dart-define-from-file=env/dev.json
 ```
 
-### Phase 3 でこちらが行うこと
+確認メールやパスワード再設定のメールを使うようにしたときは、**Authentication → URL Configuration** の
+Site URL に公開先の URL を登録する（いまのアプリはメールのリンクを使わないので不要）。
 
-- `supabase/migrations/` にテーブル・制約・RLS・関数を作成（設計は [ROADMAP.md](ROADMAP.md)）
-- Supabase CLI で DB に反映（`supabase link` → `supabase db push`）。CLI の導入には Node.js か Scoop を使う
-- Auth: メールアドレス＋パスワード。Web で使うため、Auth の **Site URL / Redirect URLs** に公開先の URL を登録する
-- Storage: プロフィール画像・ルームアイコン用のバケット
+### ローカルで試す（任意）
+
+Docker Desktop と Supabase CLI があれば、このPCの中で Supabase を動かせる（マイグレーションは自動で反映される）。
+
+```sh
+supabase start   # 表示された API URL と Publishable key を env/local.json に書く
+cd app
+flutter run -d chrome --dart-define-from-file=env/local.json
+```
 
 ---
 
@@ -78,10 +94,11 @@ flutter run -d chrome --dart-define-from-file=env/dev.json
 
 ## 4. 公開（Web）
 
-### いま：GitHub Pages（デモ版）
+### いま：GitHub Pages（Supabase につないだ版）
 
 `scripts/deploy_github_pages.sh` でビルドし、`gh-pages` ブランチに置いて公開している。
 公開先は https://kdt26aie40002-ops.github.io/ikku./ 。
+`app/env/prod.json` があれば Supabase につないだ版、なければデモ版（データベースなし）がビルドされる。
 リポジトリの **Settings → Pages** で、公開元が `gh-pages` ブランチ（`/ (root)`）になっていることを確認する。
 
 ### Phase 4 以降：Firebase Hosting（推奨）
