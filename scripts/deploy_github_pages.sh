@@ -16,8 +16,16 @@ BASE_HREF="/${REPO_NAME}/"
 SITE_URL="https://$(echo "$OWNER" | tr '[:upper:]' '[:lower:]').github.io${BASE_HREF}"
 
 cd "$REPO_ROOT/app"
+# app/env/prod.json（Git 管理外）があれば Supabase につなぐ。なければデモ版（ブラウザに保存）
+DEFINES=()
+if [ -f env/prod.json ]; then
+  DEFINES=(--dart-define-from-file=env/prod.json)
+  echo "Supabase につないだ版をビルドします（env/prod.json）"
+else
+  echo "デモ版をビルドします（env/prod.json がありません）"
+fi
 # Git Bash が "/リポジトリ名/" を Windows のパスに書き換えないようにする
-MSYS_NO_PATHCONV=1 flutter build web --release --base-href "$BASE_HREF"
+MSYS_NO_PATHCONV=1 flutter build web --release --base-href "$BASE_HREF" "${DEFINES[@]}"
 
 OUT="$REPO_ROOT/app/build/web"
 # GitHub Pages は「どの URL でも index.html を返す」設定ができないので、
@@ -32,7 +40,8 @@ cp -r "$OUT/." "$DEPLOY_DIR/"
 cd "$DEPLOY_DIR"
 git init -q -b gh-pages
 git add -A
-MESSAGE="公開: $(git -C "$REPO_ROOT" rev-parse --short HEAD)"
+# 未コミットの変更を含めてビルドしたときは「-dirty」が付く
+MESSAGE="公開: $(git -C "$REPO_ROOT" describe --always --dirty)"
 if [ -n "${COMMIT_TRAILER:-}" ]; then
   git -c user.name="$(git -C "$REPO_ROOT" config user.name)" \
     -c user.email="$(git -C "$REPO_ROOT" config user.email)" \
