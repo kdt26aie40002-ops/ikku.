@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import '../platform/document_base_stub.dart'
+    if (dart.library.js_interop) '../platform/document_base_web.dart';
 
 /// ビルド時に渡す設定値。
 ///
@@ -14,10 +15,10 @@ abstract final class AppConfig {
   );
 
   /// 招待リンクの先頭部分（例: `https://ikku.example.com/invite/`）。
-  /// 空なら、Web では今開いているサイトの `/invite/` を使う。
+  /// 空なら、Web ではアプリが置かれている場所の `invite/` を使う。
   static const inviteLinkBase = String.fromEnvironment('INVITE_LINK_BASE');
 
-  /// 仮データモードでの「強制ここで一句！」の制限時間（秒）。
+  /// デモ版での「強制ここで一句！」の制限時間（秒）。
   /// 本番の制限時間（10分）はサーバーが決める。動作確認のときだけ短くする。
   static const mockChallengeSeconds = int.fromEnvironment(
     'MOCK_CHALLENGE_SECONDS',
@@ -31,7 +32,8 @@ abstract final class AppConfig {
   /// 招待コードから招待リンクを作る。リンクを作れない環境では null。
   static String? inviteLinkFor(String code) {
     if (inviteLinkBase.isNotEmpty) return '$inviteLinkBase$code';
-    if (kIsWeb) return Uri.base.resolve('/invite/$code').toString();
-    return null;
+    // サイトのルートではなく、アプリが置かれているフォルダを基準にする
+    // （GitHub Pages では https://<ユーザー>.github.io/<リポジトリ名>/invite/... になる）
+    return documentBaseUri()?.resolve('invite/$code').toString();
   }
 }

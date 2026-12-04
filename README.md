@@ -77,15 +77,21 @@ flutter test
 ブラウザへの保存とウィンドウ間の同期、通知の判定と、
 「ルームで発動 → 投稿 → 締め切りで結果発表」「別のウィンドウの発動がお知らせされる」画面の流れをテストしています。
 
-### Web 用にビルドする
+### Web に公開する（GitHub Pages）
+
+公開中のデモ: **https://kdt26aie40002-ops.github.io/ikku./**
+
+更新するときは、リポジトリで次のスクリプトを実行します（Git Bash）。ビルドして `gh-pages` ブランチに置くと、1〜2分で反映されます。
 
 ```sh
-cd app
-flutter build web --release
+scripts/deploy_github_pages.sh
 ```
 
-`app/build/web` を静的サイトとして公開できます。URL は `/invite/コード` のような形なので、
-**存在しないパスは `index.html` を返す設定（SPA のリライト）** が必要です（Firebase Hosting なら設定1行）。
+- GitHub Pages は「どの URL でも index.html を返す」設定ができないので、`404.html` にも同じものを置いて、
+  `/invite/コード` などを直接開いてもアプリが起動するようにしています
+- データは開いた人のブラウザの中だけに保存されます（ほかの人とは共有されません）
+- 別のサービス（Firebase Hosting など）に置く場合は、`flutter build web --release` の結果（`app/build/web`）を置き、
+  存在しないパスは `index.html` を返す設定（SPA のリライト）にしてください
 
 ## 技術構成
 

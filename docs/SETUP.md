@@ -78,9 +78,16 @@ flutter run -d chrome --dart-define-from-file=env/dev.json
 
 ## 4. 公開（Web）
 
-`flutter build web --release` の成果物（`app/build/web`）を静的ホスティングに置く。
-FCM で Firebase を使うので **Firebase Hosting** がおすすめ。招待リンク（`/invite/コード`）を開けるよう、
-すべてのパスを `index.html` に向けるリライトを設定する。
+### いま：GitHub Pages（デモ版）
+
+`scripts/deploy_github_pages.sh` でビルドし、`gh-pages` ブランチに置いて公開している。
+公開先は https://kdt26aie40002-ops.github.io/ikku./ 。
+リポジトリの **Settings → Pages** で、公開元が `gh-pages` ブランチ（`/ (root)`）になっていることを確認する。
+
+### Phase 4 以降：Firebase Hosting（推奨）
+
+FCM で Firebase を使うので、サーバーとつなぐ段階では **Firebase Hosting** がおすすめ。
+招待リンク（`/invite/コード`）を開けるよう、すべてのパスを `index.html` に向けるリライトを設定する。
 
 ```json
 {
