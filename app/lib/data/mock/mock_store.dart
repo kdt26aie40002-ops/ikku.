@@ -1,0 +1,387 @@
+import 'dart:async';
+import 'dart:math';
+
+import '../../core/errors/app_exception.dart';
+import '../models/app_user.dart';
+import '../models/challenge.dart';
+import '../models/message.dart';
+import '../models/notification_settings.dart';
+import '../models/poem.dart';
+import '../models/reaction.dart';
+import '../models/room.dart';
+import 'mock_poem_pool.dart';
+
+/// 仮データモードの「サーバー」。メモリ上のテーブルと、変更の通知を持つ。
+///
+/// 本来サーバーで行うチェック（メンバーかどうか・発動制限・締め切りなど）も
+/// ここで同じように行い、Supabase に切り替えても画面の動きが変わらないようにする。
+class MockStore {
+  MockStore({
+    required this.challengeDuration,
+    this.latency = const Duration(milliseconds: 300),
+    this.simulateOthers = true,
+    DateTime Function()? clock,
+    Random? random,
+  }) : _clock = clock ?? DateTime.now,
+       random = random ?? Random();
+
+  /// 1つのルームで、次に発動できるまでの時間。
+  static const cooldown = Duration(hours: 1);
+
+  final Duration challengeDuration;
+
+  /// 通信にかかる時間の代わりに待つ時間。
+  final Duration latency;
+
+  /// ほかのメンバーの投稿やリアクションを自動で起こすか。
+  final bool simulateOthers;
+  final DateTime Function() _clock;
+  final Random random;
+
+  /// サーバー時刻。
+  DateTime now() => _clock();
+
+  // ---- テーブル ----
+
+  String? currentUserId;
+  String? currentEmail;
+  final users = <String, AppUser>{};
+  final rooms = <String, Room>{};
+  final memberships = <MockMembership>[];
+
+  /// 招待コード → ルームID
+  final invitations = <String, String>{};
+  final challenges = <String, MockChallenge>{};
+  final poems = <String, MockPoem>{};
+  final poemReactions = <MockReaction>{};
+  final messages = <String, MockMessage>{};
+  final messageReactions = <MockReaction>{};
+  NotificationSettings notificationSettings = const NotificationSettings();
+
+  // ---- 変更の通知 ----
+
+  final _changes = StreamController<void>.broadcast();
+  final _timers = <Timer>{};
+  var _sequence = 0;
+
+  void notify() {
+    if (!_changes.isClosed) _changes.add(null);
+  }
+
+  /// [query] の結果を流し、データが変わるたびに流し直す（Realtime の代わり）。
+  Stream<T> watch<T>(T Function() query) {
+    late final StreamController<T> controller;
+    StreamSubscription<void>? subscription;
+    void emit() {
+      if (controller.isClosed) return;
+      try {
+        controller.add(query());
+      } catch (error, stackTrace) {
+        controller.addError(error, stackTrace);
+      }
+    }
+
+    controller = StreamController<T>(
+      onListen: () {
+        emit();
+        subscription = _changes.stream.listen((_) => emit());
+      },
+      onCancel: () => subscription?.cancel(),
+    );
+    return controller.stream;
+  }
+
+  Future<void> simulateLatency() => latency == Duration.zero
+      ? Future<void>.value()
+      : Future<void>.delayed(latency);
+
+  /// [at] になったら [action] を実行し、変更を通知する。
+  void schedule(DateTime at, void Function() action) {
+    late final Timer timer;
+    final delay = at.difference(now());
+    timer = Timer(delay.isNegative ? Duration.zero : delay, () {
+      _timers.remove(timer);
+      action();
+      notify();
+    });
+    _timers.add(timer);
+  }
+
+  String newId(String prefix) =>
+      '$prefix-${now().microsecondsSinceEpoch}-${_sequence++}';
+
+  // 見間違えやすい文字（0/O、1/I）は使わない
+  static const _codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  String newInviteCode() {
+    while (true) {
+      final code = String.fromCharCodes([
+        for (var i = 0; i < 8; i++)
+          _codeAlphabet.codeUnitAt(random.nextInt(_codeAlphabet.length)),
+      ]);
+      if (!invitations.containsKey(code)) return code;
+    }
+  }
+
+  void dispose() {
+    for (final timer in _timers) {
+      timer.cancel();
+    }
+    _timers.clear();
+    _changes.close();
+  }
+
+  // ---- よく使う問い合わせ ----
+
+  AppUser? get currentUser =>
+      currentUserId == null ? null : users[currentUserId];
+
+  String requireUserId() {
+    final userId = currentUserId;
+    if (userId == null) throw const AppException('ログインしてください');
+    return userId;
+  }
+
+  MockMembership? membershipOf(String roomId, String? userId) => memberships
+      .where((m) => m.roomId == roomId && m.userId == userId)
+      .firstOrNull;
+
+  bool isMember(String roomId, String? userId) =>
+      membershipOf(roomId, userId) != null;
+
+  /// ログイン中のユーザーがメンバーでなければ例外にする（サーバーの RLS に相当）。
+  String requireMember(String roomId) {
+    final userId = requireUserId();
+    if (!isMember(roomId, userId)) {
+      throw const AppException('このルームのメンバーではありません');
+    }
+    return userId;
+  }
+
+  /// 参加が早い順。
+  List<MockMembership> membersOf(String roomId) =>
+      memberships.where((m) => m.roomId == roomId).toList()
+        ..sort((a, b) => a.joinedAt.compareTo(b.joinedAt));
+
+  MockChallenge? latestChallengeOf(String roomId) {
+    MockChallenge? latest;
+    for (final challenge in challenges.values) {
+      if (challenge.roomId != roomId) continue;
+      if (latest == null || challenge.startedAt.isAfter(latest.startedAt)) {
+        latest = challenge;
+      }
+    }
+    return latest;
+  }
+
+  /// 投稿順。
+  List<MockPoem> poemsOf(String challengeId) =>
+      poems.values.where((p) => p.challengeId == challengeId).toList()
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+  bool hasSubmitted(String challengeId, String userId) => poems.values.any(
+    (p) => p.challengeId == challengeId && p.authorId == userId,
+  );
+
+  /// ルームと、そのルームのデータをすべて消す。
+  void deleteRoomData(String roomId) {
+    rooms.remove(roomId);
+    memberships.removeWhere((m) => m.roomId == roomId);
+    invitations.removeWhere((_, id) => id == roomId);
+
+    final challengeIds = {
+      for (final c in challenges.values)
+        if (c.roomId == roomId) c.id,
+    };
+    challenges.removeWhere((id, _) => challengeIds.contains(id));
+    final poemIds = {
+      for (final p in poems.values)
+        if (challengeIds.contains(p.challengeId)) p.id,
+    };
+    poems.removeWhere((id, _) => poemIds.contains(id));
+    poemReactions.removeWhere((r) => poemIds.contains(r.targetId));
+
+    final messageIds = {
+      for (final m in messages.values)
+        if (m.roomId == roomId) m.id,
+    };
+    messages.removeWhere((id, _) => messageIds.contains(id));
+    messageReactions.removeWhere((r) => messageIds.contains(r.targetId));
+  }
+
+  // ---- 行 → モデル ----
+
+  Challenge toChallenge(MockChallenge row) => Challenge(
+    id: row.id,
+    roomId: row.roomId,
+    triggeredBy: users[row.triggeredById]!,
+    startedAt: row.startedAt,
+    endsAt: row.endsAt,
+    nextAvailableAt: row.startedAt.add(cooldown),
+  );
+
+  Poem toPoem(MockPoem row) => Poem(
+    id: row.id,
+    challengeId: row.challengeId,
+    author: users[row.authorId]!,
+    lines: row.lines,
+    createdAt: row.createdAt,
+    reactions: _summaryOf(poemReactions, row.id),
+  );
+
+  Message toMessage(MockMessage row) {
+    final reply = row.replyToId == null ? null : messages[row.replyToId];
+    return Message(
+      id: row.id,
+      roomId: row.roomId,
+      sender: users[row.senderId]!,
+      body: row.body,
+      createdAt: row.createdAt,
+      replyTo: reply == null
+          ? null
+          : MessageReplyPreview(
+              messageId: reply.id,
+              senderName: users[reply.senderId]!.displayName,
+              body: reply.body,
+            ),
+      reactions: _summaryOf(messageReactions, row.id),
+    );
+  }
+
+  ReactionSummary _summaryOf(Set<MockReaction> reactions, String targetId) {
+    return ReactionSummary.fromEntries(
+      [
+        for (final r in reactions)
+          if (r.targetId == targetId) (r.userId, r.kind),
+      ],
+      myUserId: currentUserId,
+    );
+  }
+
+  // ---- ほかのメンバーの動き ----
+
+  /// イベントが始まったら呼ぶ。締め切りの瞬間に一斉公開を知らせ、
+  /// ほかのメンバーの投稿とリアクションを起こす。
+  void startChallengeTimeline(MockChallenge challenge) {
+    // 締め切りで川柳が見えるようになるので、そのタイミングで一覧を更新する
+    schedule(challenge.endsAt, () {});
+    if (!simulateOthers) return;
+
+    final remaining = challenge.endsAt.difference(now());
+    if (remaining <= Duration.zero) return;
+    for (final member in membersOf(challenge.roomId)) {
+      final userId = member.userId;
+      if (userId == currentUserId || hasSubmitted(challenge.id, userId)) {
+        continue;
+      }
+      // 全員が投稿するとは限らない
+      if (random.nextDouble() < 0.2) continue;
+      final postAt = now().add(remaining * (0.1 + random.nextDouble() * 0.75));
+      schedule(postAt, () {
+        final stillOpen =
+            challenges.containsKey(challenge.id) &&
+            isMember(challenge.roomId, userId) &&
+            !hasSubmitted(challenge.id, userId) &&
+            now().isBefore(challenge.endsAt);
+        if (!stillOpen) return;
+        final id = newId('poem');
+        poems[id] = MockPoem(
+          id: id,
+          challengeId: challenge.id,
+          authorId: userId,
+          lines: MockPoemPool.pick(random),
+          createdAt: now(),
+        );
+      });
+    }
+
+    // 公開されたら、ほかのメンバーがリアクションする
+    schedule(challenge.endsAt.add(const Duration(seconds: 4)), () {
+      for (final poem in poemsOf(challenge.id)) {
+        for (final member in membersOf(challenge.roomId)) {
+          if (member.userId == currentUserId || member.userId == poem.authorId) {
+            continue;
+          }
+          if (random.nextDouble() < 0.5) {
+            poemReactions.add((
+              targetId: poem.id,
+              userId: member.userId,
+              kind: ReactionKind.values[random.nextInt(ReactionKind.values.length)],
+            ));
+          }
+        }
+      }
+    });
+  }
+}
+
+class MockMembership {
+  MockMembership({
+    required this.roomId,
+    required this.userId,
+    required this.role,
+    required this.joinedAt,
+    required this.lastReadAt,
+  });
+
+  final String roomId;
+  final String userId;
+  RoomRole role;
+  final DateTime joinedAt;
+
+  /// ここまでのメッセージを読んだ。
+  DateTime lastReadAt;
+}
+
+class MockChallenge {
+  const MockChallenge({
+    required this.id,
+    required this.roomId,
+    required this.triggeredById,
+    required this.startedAt,
+    required this.endsAt,
+  });
+
+  final String id;
+  final String roomId;
+  final String triggeredById;
+  final DateTime startedAt;
+  final DateTime endsAt;
+}
+
+class MockPoem {
+  const MockPoem({
+    required this.id,
+    required this.challengeId,
+    required this.authorId,
+    required this.lines,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String challengeId;
+  final String authorId;
+  final List<String> lines;
+  final DateTime createdAt;
+}
+
+class MockMessage {
+  const MockMessage({
+    required this.id,
+    required this.roomId,
+    required this.senderId,
+    required this.body,
+    required this.createdAt,
+    this.replyToId,
+  });
+
+  final String id;
+  final String roomId;
+  final String senderId;
+  final String body;
+  final DateTime createdAt;
+  final String? replyToId;
+}
+
+/// 1人が同じ対象に同じ種類を付けられるのは1回だけ（Set で重複を防ぐ）。
+typedef MockReaction = ({String targetId, String userId, ReactionKind kind});

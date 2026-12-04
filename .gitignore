@@ -1,0 +1,32 @@
+# ===== 秘密情報（絶対にコミットしない） =====
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.jks
+*.keystore
+key.properties
+service-account*.json
+
+# Flutter アプリの接続設定（env/*.example.json だけを管理する）
+app/env/*.json
+!app/env/*.example.json
+
+# Firebase の設定ファイル（Phase 4 で flutterfire configure により生成）
+app/android/app/google-services.json
+app/ios/Runner/GoogleService-Info.plist
+app/lib/firebase_options.dart
+
+# Supabase CLI が生成するファイル
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+supabase/functions/.env
+
+# OS / エディタ
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
