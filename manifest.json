@@ -1,0 +1,36 @@
+{
+    "name": "一句。",
+    "short_name": "一句。",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#F7F7F8",
+    "theme_color": "#F7F7F8",
+    "description": "友達と、突然、五・七・五。招待制の川柳SNS。",
+    "lang": "ja",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

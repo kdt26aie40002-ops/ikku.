@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <!--
+    サイトのルート以外（例: https://example.com/ikku/）に置く場合は
+    `flutter build web --base-href /ikku/` で書き換わる。
+  -->
+  <base href="/ikku./">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="友達と、突然、五・七・五。招待制の川柳SNS。">
+  <meta name="theme-color" content="#F7F7F8">
+
+  <!-- ホーム画面に追加したとき（iOS / Android） -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="一句。">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>一句。</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #F7F7F8; }
+    /* アプリの準備ができるまでのロゴ表示 */
+    #splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: #111111;
+      transition: opacity 200ms ease-out;
+    }
+  </style>
+</head>
+<body>
+  <div id="splash" aria-hidden="true">一句。</div>
+  <script>
+    // 最初の画面が描かれたらロゴを消す
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('splash');
+      if (!splash) return;
+      splash.style.opacity = '0';
+      setTimeout(function () { splash.remove(); }, 250);
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
