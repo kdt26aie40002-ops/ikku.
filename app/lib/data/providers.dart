@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config/app_config.dart';
 import '../core/storage/key_value_store.dart';
+import '../core/utils/server_clock.dart';
 import 'mock/demo_controller.dart';
 import 'mock/mock_account_repositories.dart';
 import 'mock/mock_challenge_repository.dart';
@@ -20,14 +22,26 @@ import 'repositories/challenge_repository.dart';
 import 'repositories/chat_repository.dart';
 import 'repositories/profile_repository.dart';
 import 'repositories/room_repository.dart';
+import 'supabase/supabase_account_repositories.dart';
+import 'supabase/supabase_challenge_repository.dart';
+import 'supabase/supabase_chat_repository.dart';
+import 'supabase/supabase_room_repository.dart';
 
 // ---- リポジトリ ----
 //
 // 画面はリポジトリのインターフェースだけを使う。
-// Supabase 版を実装したら、ここで返す実装を差し替える。
+// Supabase の接続情報があれば Supabase 版、なければデモ版（ブラウザに保存）を使う。
 
 /// デモ版（サーバーなし）で動いているか。画面にその旨を表示するため。
-const usesMockData = true;
+final bool usesMockData = !AppConfig.hasSupabase;
+
+final _supabaseProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
+
+final _sessionProvider = Provider<SupabaseSession>((ref) {
+  final session = SupabaseSession(ref.watch(_supabaseProvider));
+  ref.onDispose(session.dispose);
+  return session;
+});
 
 /// デモ版のデータ。ブラウザに保存し、同じブラウザのほかのタブと共有する。
 final mockStoreProvider = Provider<MockStore>((ref) {
@@ -44,23 +58,40 @@ final demoControllerProvider = Provider<DemoController>(
 );
 
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => MockAuthRepository(ref.watch(mockStoreProvider)),
+  (ref) => usesMockData
+      ? MockAuthRepository(ref.watch(mockStoreProvider))
+      : SupabaseAuthRepository(ref.watch(_supabaseProvider), ref.watch(_sessionProvider)),
 );
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
-  (ref) => MockProfileRepository(ref.watch(mockStoreProvider)),
+  (ref) => usesMockData
+      ? MockProfileRepository(ref.watch(mockStoreProvider))
+      : SupabaseProfileRepository(
+          ref.watch(_supabaseProvider),
+          ref.watch(_sessionProvider),
+          ref.watch(serverClockProvider),
+        ),
 );
 
 final roomRepositoryProvider = Provider<RoomRepository>(
-  (ref) => MockRoomRepository(ref.watch(mockStoreProvider)),
+  (ref) => usesMockData
+      ? MockRoomRepository(ref.watch(mockStoreProvider))
+      : SupabaseRoomRepository(ref.watch(_supabaseProvider), ref.watch(serverClockProvider)),
 );
 
 final challengeRepositoryProvider = Provider<ChallengeRepository>(
-  (ref) => MockChallengeRepository(ref.watch(mockStoreProvider)),
+  (ref) => usesMockData
+      ? MockChallengeRepository(ref.watch(mockStoreProvider))
+      : SupabaseChallengeRepository(
+          ref.watch(_supabaseProvider),
+          ref.watch(serverClockProvider),
+        ),
 );
 
 final chatRepositoryProvider = Provider<ChatRepository>(
-  (ref) => MockChatRepository(ref.watch(mockStoreProvider)),
+  (ref) => usesMockData
+      ? MockChatRepository(ref.watch(mockStoreProvider))
+      : SupabaseChatRepository(ref.watch(_supabaseProvider), ref.watch(serverClockProvider)),
 );
 
 // ---- ログイン中のユーザー ----

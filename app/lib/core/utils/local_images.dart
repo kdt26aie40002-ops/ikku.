@@ -10,7 +10,7 @@ abstract final class LocalImages {
 
   /// 画像を data URL にする。
   static String encode(Uint8List bytes) =>
-      Uri.dataFromBytes(bytes, mimeType: _mimeTypeOf(bytes)).toString();
+      Uri.dataFromBytes(bytes, mimeType: mimeTypeOf(bytes)).toString();
 
   static ImageProvider? providerFor(String? url) {
     if (url == null || url.isEmpty) return null;
@@ -24,7 +24,8 @@ abstract final class LocalImages {
     return NetworkImage(url);
   }
 
-  static String _mimeTypeOf(Uint8List bytes) {
+  /// 画像の先頭のバイトから種類を判定する。
+  static String mimeTypeOf(Uint8List bytes) {
     bool startsWith(List<int> signature) {
       if (bytes.length < signature.length) return false;
       for (var i = 0; i < signature.length; i++) {
