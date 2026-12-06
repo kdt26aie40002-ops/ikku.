@@ -26,8 +26,8 @@ void main() {
       roomId: room.id,
       triggeredBy: user,
       startedAt: start,
-      endsAt: start.add(const Duration(minutes: 10)),
-      nextAvailableAt: start.add(const Duration(hours: 1)),
+      endsAt: start.add(const Duration(minutes: 3)),
+      nextAvailableAt: start.add(const Duration(hours: 3)),
     );
   }
 

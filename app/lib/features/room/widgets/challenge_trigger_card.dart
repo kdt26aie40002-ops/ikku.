@@ -44,7 +44,7 @@ class _ChallengeTriggerCardState extends ConsumerState<ChallengeTriggerCard> {
     final confirmed = await showConfirmSheet(
       context,
       title: '強制ここで一句！',
-      message: 'ルームの全員に通知が届き、\n10分間の投稿タイムが始まります。',
+      message: 'ルームの全員に通知が届き、\n3分間の投稿タイムが始まります。',
       confirmLabel: '発動する',
     );
     if (!confirmed || !mounted) return;
@@ -312,7 +312,7 @@ class _CooldownCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.xs),
             Text(
-              '${formatClock(availableAt)} から発動できます（1ルーム1時間に1回）',
+              '${formatClock(availableAt)} から発動できます（1ルーム3時間に1回）',
               style: textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),

@@ -24,7 +24,7 @@ void main() {
     DateTime now() => tester.binding.clock.now();
     final browser = MemoryStorageArea();
     MockStore openWindow(String userId) => MockStore(
-      challengeDuration: const Duration(minutes: 10),
+      challengeDuration: const Duration(minutes: 3),
       latency: Duration.zero,
       simulateOthers: false,
       storage: MemoryKeyValueStore(browser),

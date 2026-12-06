@@ -26,7 +26,7 @@ class RoomFeedSliver extends ConsumerWidget {
         child: EmptyState(
           icon: Icons.edit_note_rounded,
           title: 'まだ一句もありません',
-          message: 'だれかが「強制ここで一句！」を押すと、\n全員の10分間が始まります。',
+          message: 'だれかが「強制ここで一句！」を押すと、\n全員の3分間が始まります。',
         ),
       ),
       AsyncData(:final value) => SliverList.builder(

@@ -19,10 +19,10 @@ abstract final class AppConfig {
   static const inviteLinkBase = String.fromEnvironment('INVITE_LINK_BASE');
 
   /// デモ版での「強制ここで一句！」の制限時間（秒）。
-  /// 本番の制限時間（10分）はサーバーが決める。動作確認のときだけ短くする。
+  /// 本番の制限時間（3分）はサーバーが決める。動作確認のときだけ短くする。
   static const mockChallengeSeconds = int.fromEnvironment(
     'MOCK_CHALLENGE_SECONDS',
-    defaultValue: 600,
+    defaultValue: 180,
   );
 
   /// Supabase の接続情報が揃っているか。

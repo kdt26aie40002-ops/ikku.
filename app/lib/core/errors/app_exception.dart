@@ -8,7 +8,7 @@ class AppException implements Exception {
   String toString() => message;
 }
 
-/// 発動制限中（1ルームにつき1時間に1回）。同時に押されて先を越された場合もこれになる。
+/// 発動制限中（1ルームにつき3時間に1回）。同時に押されて先を越された場合もこれになる。
 class ChallengeCooldownException extends AppException {
   const ChallengeCooldownException(this.availableAt) : super('まだ発動できません');
 

@@ -19,7 +19,7 @@ const testRoomId = 'room-test';
 /// alice・bob がメンバーのルームが1つあるストア。carol は部外者。
 MockStore createTestStore(
   FakeClock clock, {
-  Duration challengeDuration = const Duration(minutes: 10),
+  Duration challengeDuration = const Duration(minutes: 3),
 }) {
   final store = MockStore(
     challengeDuration: challengeDuration,

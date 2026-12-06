@@ -36,7 +36,7 @@ class MockStore {
        random = random ?? Random();
 
   /// 1つのルームで、次に発動できるまでの時間。
-  static const cooldown = Duration(hours: 1);
+  static const cooldown = Duration(hours: 3);
 
   static const _snapshotKey = 'ikku.demo.snapshot';
   static const _sessionUserKey = 'ikku.demo.userId';

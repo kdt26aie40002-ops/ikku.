@@ -22,12 +22,12 @@ void main() {
   tearDown(() => store.dispose());
 
   group('発動', () {
-    test('発動すると10分間のイベントが始まる', () async {
+    test('発動すると3分間のイベントが始まる', () async {
       final challenge = await repository.trigger(testRoomId);
 
       expect(challenge.triggeredBy.id, alice);
-      expect(challenge.duration, const Duration(minutes: 10));
-      expect(challenge.nextAvailableAt, clock.now.add(const Duration(hours: 1)));
+      expect(challenge.duration, const Duration(minutes: 3));
+      expect(challenge.nextAvailableAt, clock.now.add(const Duration(hours: 3)));
     });
 
     test('同時に押されても、発動できるのは最初に受理された1人だけ', () async {
@@ -42,10 +42,10 @@ void main() {
       expect(store.challenges, hasLength(1));
     });
 
-    test('1時間以内は発動できず、1時間たてば発動できる', () async {
+    test('3時間以内は発動できず、3時間たてば発動できる', () async {
       await repository.trigger(testRoomId);
 
-      clock.advance(const Duration(minutes: 59, seconds: 59));
+      clock.advance(const Duration(hours: 2, minutes: 59, seconds: 59));
       await expectLater(
         repository.trigger(testRoomId),
         throwsA(isA<ChallengeCooldownException>()),
@@ -88,7 +88,7 @@ void main() {
         lines: const ['', 'ボブの句', ''],
       );
 
-      clock.advance(const Duration(minutes: 10));
+      clock.advance(const Duration(minutes: 3));
 
       final poems = await repository.watchPoems(challenge.id).first;
       expect(poems.map((p) => p.author.id), [alice, bob]);
@@ -114,7 +114,7 @@ void main() {
 
     test('締め切り後は投稿できない', () async {
       final challenge = await repository.trigger(testRoomId);
-      clock.advance(const Duration(minutes: 10));
+      clock.advance(const Duration(minutes: 3));
 
       await expectLater(
         repository.submitPoem(challengeId: challenge.id, lines: poem),
@@ -140,7 +140,7 @@ void main() {
 
     test('投稿がなくても正常に終了する', () async {
       final challenge = await repository.trigger(testRoomId);
-      clock.advance(const Duration(minutes: 10));
+      clock.advance(const Duration(minutes: 3));
 
       expect(await repository.watchPoems(challenge.id).first, isEmpty);
       final feed = await repository.watchRoomFeed(testRoomId).first;
@@ -152,7 +152,7 @@ void main() {
     test('同じリアクションは重複せず、もう一度押すと取り消せる', () async {
       final challenge = await repository.trigger(testRoomId);
       await repository.submitPoem(challengeId: challenge.id, lines: poem);
-      clock.advance(const Duration(minutes: 10));
+      clock.advance(const Duration(minutes: 3));
       final poemId = (await repository.watchPoems(challenge.id).first).single.id;
 
       store.currentUserId = bob;

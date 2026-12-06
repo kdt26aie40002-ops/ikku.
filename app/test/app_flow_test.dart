@@ -23,7 +23,7 @@ void main() {
     // テストの時間（pump で進む）を、サーバー時刻としても使う
     DateTime now() => tester.binding.clock.now();
     final store = MockStore(
-      challengeDuration: const Duration(minutes: 10),
+      challengeDuration: const Duration(minutes: 3),
       latency: Duration.zero,
       simulateOthers: false,
       clock: now,
@@ -74,8 +74,8 @@ void main() {
     expect(find.text('投稿しました'), findsOneWidget);
     expect(find.text('1 / 3人が投稿'), findsOneWidget);
 
-    // 締め切り（10分後）になると結果発表に切り替わり、句が公開される
-    await tester.pump(const Duration(minutes: 10));
+    // 締め切り（3分後）になると結果発表に切り替わり、句が公開される
+    await tester.pump(const Duration(minutes: 3));
     await settle(tester);
     expect(find.text('結果発表'), findsOneWidget);
     expect(find.text('財布を見たら'), findsOneWidget);

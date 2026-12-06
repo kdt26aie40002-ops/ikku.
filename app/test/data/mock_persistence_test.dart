@@ -17,7 +17,7 @@ void main() {
   MockStore openTab({
     MemoryKeyValueStore? storage,
     bool simulateOthers = false,
-    Duration challengeDuration = const Duration(minutes: 10),
+    Duration challengeDuration = const Duration(minutes: 3),
   }) {
     final store = MockStore(
       challengeDuration: challengeDuration,
