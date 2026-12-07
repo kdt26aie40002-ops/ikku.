@@ -127,6 +127,10 @@ class SupabaseChallengeRepository implements ChallengeRepository {
   });
 
   @override
+  Future<int> resetCooldowns() =>
+      guard(() => _client.rpc<int>('reset_trigger_cooldowns'));
+
+  @override
   Future<void> submitPoem({
     required String challengeId,
     required List<String> lines,

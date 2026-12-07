@@ -45,6 +45,7 @@ abstract final class MockSnapshot {
           'by': c.triggeredById,
           'startedAt': _time(c.startedAt),
           'endsAt': _time(c.endsAt),
+          'nextAvailableAt': _time(c.nextAvailableAt),
         },
     ],
     'poems': [
@@ -119,6 +120,10 @@ abstract final class MockSnapshot {
             triggeredById: c['by'] as String,
             startedAt: _date(c['startedAt']),
             endsAt: _date(c['endsAt']),
+            // 待ち時間のリセットより前に保存されたデータにはないので、発動時刻から決める
+            nextAvailableAt: c['nextAvailableAt'] == null
+                ? null
+                : _date(c['nextAvailableAt']),
           ),
       ];
       final poems = [

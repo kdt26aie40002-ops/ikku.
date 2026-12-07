@@ -32,5 +32,15 @@ String formatCountdown(Duration remaining) {
   return '${_twoDigits(seconds ~/ 60)}:${_twoDigits(seconds % 60)}';
 }
 
+/// 次に発動できるまでの時間を「2時間5分」「45分」の形にする。
+/// 端数は分に切り上げて、待ち時間が残っているあいだは「0分」を出さない。
+String formatWaitTime(Duration remaining) {
+  final minutes = remaining.isNegative
+      ? 0
+      : (remaining.inMilliseconds / Duration.millisecondsPerMinute).ceil();
+  final hours = minutes ~/ 60;
+  return hours > 0 ? '$hours時間${minutes % 60}分' : '$minutes分';
+}
+
 bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;

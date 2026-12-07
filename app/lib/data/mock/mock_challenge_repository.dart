@@ -85,11 +85,8 @@ class MockChallengeRepository implements ChallengeRepository {
     final now = _store.now();
     // 同時に押されても、先に処理された1人だけが通る（後の人はここで弾かれる）
     final latest = _store.latestChallengeOf(roomId);
-    if (latest != null) {
-      final availableAt = latest.startedAt.add(MockStore.cooldown);
-      if (now.isBefore(availableAt)) {
-        throw ChallengeCooldownException(availableAt);
-      }
+    if (latest != null && now.isBefore(latest.nextAvailableAt)) {
+      throw ChallengeCooldownException(latest.nextAvailableAt);
     }
     final challenge = MockChallenge(
       id: _store.newId('challenge'),
@@ -102,6 +99,24 @@ class MockChallengeRepository implements ChallengeRepository {
     _store.startChallengeTimeline(challenge);
     _store.notify();
     return _store.toChallenge(challenge);
+  }
+
+  @override
+  Future<int> resetCooldowns() async {
+    await _store.simulateLatency();
+    final userId = _store.requireUserId();
+    final now = _store.now();
+    var count = 0;
+    for (final row in _store.challenges.values.toList()) {
+      if (!_store.isMember(row.roomId, userId)) continue;
+      // 開催中なら締め切り、終わっていればいまから発動できるようにする
+      final availableAt = now.isBefore(row.endsAt) ? row.endsAt : now;
+      if (!row.nextAvailableAt.isAfter(availableAt)) continue;
+      _store.challenges[row.id] = row.withNextAvailableAt(availableAt);
+      count++;
+    }
+    if (count > 0) _store.notify();
+    return count;
   }
 
   @override

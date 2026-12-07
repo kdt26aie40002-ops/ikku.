@@ -148,6 +148,63 @@ void main() {
     });
   });
 
+  group('待ち時間のリセット（デモ用）', () {
+    test('リセットすると、待ち時間中のルームですぐに発動できる', () async {
+      await repository.trigger(testRoomId);
+      clock.advance(const Duration(minutes: 3));
+      await expectLater(
+        repository.trigger(testRoomId),
+        throwsA(isA<ChallengeCooldownException>()),
+      );
+
+      expect(await repository.resetCooldowns(), 1);
+
+      final latest = await repository.watchLatestChallenge(testRoomId).first;
+      expect(latest?.nextAvailableAt, clock.now);
+      await expectLater(repository.trigger(testRoomId), completes);
+    });
+
+    test('開催中のイベントは止めず、締め切りの直後から発動できる', () async {
+      final challenge = await repository.trigger(testRoomId);
+      clock.advance(const Duration(minutes: 1));
+
+      expect(await repository.resetCooldowns(), 1);
+
+      final latest = await repository.watchLatestChallenge(testRoomId).first;
+      expect(latest?.endsAt, challenge.endsAt);
+      expect(latest?.nextAvailableAt, challenge.endsAt);
+      await expectLater(
+        repository.trigger(testRoomId),
+        throwsA(isA<ChallengeCooldownException>()),
+      );
+
+      clock.advance(const Duration(minutes: 2));
+      await expectLater(repository.trigger(testRoomId), completes);
+    });
+
+    test('参加していないルームの待ち時間は変わらない', () async {
+      await repository.trigger(testRoomId);
+      clock.advance(const Duration(minutes: 3));
+
+      store.currentUserId = carol;
+      expect(await repository.resetCooldowns(), 0);
+
+      store.currentUserId = bob;
+      await expectLater(
+        repository.trigger(testRoomId),
+        throwsA(isA<ChallengeCooldownException>()),
+      );
+    });
+
+    test('待ち時間中のルームがなければ何も変えない', () async {
+      expect(await repository.resetCooldowns(), 0);
+
+      await repository.trigger(testRoomId);
+      clock.advance(const Duration(hours: 3));
+      expect(await repository.resetCooldowns(), 0);
+    });
+  });
+
   group('リアクション', () {
     test('同じリアクションは重複せず、もう一度押すと取り消せる', () async {
       final challenge = await repository.trigger(testRoomId);

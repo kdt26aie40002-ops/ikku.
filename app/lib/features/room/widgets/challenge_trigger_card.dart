@@ -300,7 +300,7 @@ class _CooldownCard extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                formatCountdown(availableAt.difference(now)),
+                formatWaitTime(availableAt.difference(now)),
                 maxLines: 1,
                 style: TextStyle(
                   fontSize: 38,

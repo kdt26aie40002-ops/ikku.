@@ -25,6 +25,11 @@ abstract interface class ChallengeRepository {
   /// それ以外は [ChallengeCooldownException] になる。
   Future<Challenge> trigger(String roomId);
 
+  /// デモ用。参加しているすべてのルームで発動の待ち時間をなくし、すぐに発動できるようにする。
+  /// 開催中のイベントは止めない（締め切りの直後から発動できる）。
+  /// 待ち時間をなくしたルームの数を返す。
+  Future<int> resetCooldowns();
+
   /// 川柳を投稿する。イベント中に1人1回だけ。
   Future<void> submitPoem({
     required String challengeId,

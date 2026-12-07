@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -121,6 +122,38 @@ void main() {
 
     expect(tabB.rooms.values.map((r) => r.name), isNot(contains('消えるルーム')));
     expect(tabB.currentUserId, MockSeed.meId);
+  });
+
+  test('待ち時間のリセットは保存され、ほかのタブにも反映される', () async {
+    // ゼミの民は25分前に発動済みで待ち時間中、高校の同期はイベント開催中
+    final tabA = openTab()..currentUserId = MockSeed.meId;
+    final tabB = openTab()..currentUserId = 'user-mio';
+    await expectLater(
+      MockChallengeRepository(tabB).trigger('room-zemi'),
+      throwsA(isA<ChallengeCooldownException>()),
+    );
+
+    expect(await MockChallengeRepository(tabA).resetCooldowns(), 2);
+    await pumpEventQueue();
+
+    final reloaded = openTab()..currentUserId = MockSeed.meId;
+    final zemi = reloaded.challenges['challenge-zemi-2']!;
+    expect(zemi.nextAvailableAt.isAfter(DateTime.now()), isFalse);
+    await expectLater(MockChallengeRepository(tabB).trigger('room-zemi'), completes);
+  });
+
+  test('待ち時間を持たない古い保存データは、発動時刻から待ち時間を決める', () {
+    final storage = MemoryKeyValueStore(browser);
+    openTab(storage: storage);
+    final json = jsonDecode(storage.read('ikku.demo.snapshot')!) as Map;
+    for (final challenge in json['challenges'] as List) {
+      (challenge as Map).remove('nextAvailableAt');
+    }
+    storage.write('ikku.demo.snapshot', jsonEncode(json));
+
+    final reloaded = openTab(storage: storage);
+    final zemi = reloaded.challenges['challenge-zemi-2']!;
+    expect(zemi.nextAvailableAt, zemi.startedAt.add(MockStore.cooldown));
   });
 
   test('壊れた保存データは使わず、初期データで始める', () {

@@ -72,17 +72,30 @@ class SettingsMenu extends ConsumerWidget {
             ],
           ),
         ),
-        if (usesMockData) ...[
-          const SizedBox(height: AppSpace.lg),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: _MenuRow(
-              icon: Icons.restart_alt_rounded,
-              label: 'デモデータを初期状態に戻す',
-              showChevron: false,
-              onTap: () => _resetDemo(context, ref),
-            ),
+        const SizedBox(height: AppSpace.lg),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              _MenuRow(
+                icon: Icons.timer_off_outlined,
+                label: '発動の待ち時間をリセット',
+                showChevron: false,
+                onTap: () => _resetCooldowns(context, ref),
+              ),
+              if (usesMockData) ...[
+                const Divider(indent: 56),
+                _MenuRow(
+                  icon: Icons.restart_alt_rounded,
+                  label: 'デモデータを初期状態に戻す',
+                  showChevron: false,
+                  onTap: () => _resetDemo(context, ref),
+                ),
+              ],
+            ],
           ),
+        ),
+        if (usesMockData)
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.md),
             child: Text(
@@ -91,9 +104,30 @@ class SettingsMenu extends ConsumerWidget {
               style: Theme.of(context).textTheme.labelSmall,
             ),
           ),
-        ],
       ],
     );
+  }
+
+  Future<void> _resetCooldowns(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showConfirmSheet(
+      context,
+      title: '発動の待ち時間をリセットしますか？',
+      message: '参加しているすべてのルームで待ち時間がなくなり、'
+          'メンバー全員がすぐに「強制ここで一句！」を発動できるようになります。'
+          '開催中のイベントは締め切りまで続きます。',
+      confirmLabel: 'リセットする',
+    );
+    if (!confirmed || !context.mounted) return;
+    try {
+      final count = await ref.read(challengeRepositoryProvider).resetCooldowns();
+      if (!context.mounted) return;
+      showMessage(
+        context,
+        count > 0 ? '$count件のルームで待ち時間をリセットしました' : '待ち時間中のルームはありません',
+      );
+    } catch (error) {
+      if (context.mounted) showMessage(context, errorMessageOf(error));
+    }
   }
 
   Future<void> _resetDemo(BuildContext context, WidgetRef ref) async {

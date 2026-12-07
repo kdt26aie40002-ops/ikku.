@@ -406,7 +406,7 @@ class MockStore {
     triggeredBy: users[row.triggeredById]!,
     startedAt: row.startedAt,
     endsAt: row.endsAt,
-    nextAvailableAt: row.startedAt.add(cooldown),
+    nextAvailableAt: row.nextAvailableAt,
   );
 
   Poem toPoem(MockPoem row) => Poem(
@@ -530,19 +530,33 @@ class MockMembership {
 }
 
 class MockChallenge {
-  const MockChallenge({
+  /// [nextAvailableAt] を省くと、発動から [MockStore.cooldown] 後になる。
+  MockChallenge({
     required this.id,
     required this.roomId,
     required this.triggeredById,
     required this.startedAt,
     required this.endsAt,
-  });
+    DateTime? nextAvailableAt,
+  }) : nextAvailableAt = nextAvailableAt ?? startedAt.add(MockStore.cooldown);
 
   final String id;
   final String roomId;
   final String triggeredById;
   final DateTime startedAt;
   final DateTime endsAt;
+
+  /// このルームで次に発動できる時刻（サーバーの next_available_at に相当）。
+  final DateTime nextAvailableAt;
+
+  MockChallenge withNextAvailableAt(DateTime time) => MockChallenge(
+    id: id,
+    roomId: roomId,
+    triggeredById: triggeredById,
+    startedAt: startedAt,
+    endsAt: endsAt,
+    nextAvailableAt: time,
+  );
 }
 
 class MockPoem {
